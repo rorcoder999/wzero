@@ -1,0 +1,61 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "wzero"
+version = "0.1.0"
+description = "Preliminary aircraft sizing suite: converges takeoff gross weight W0"
+requires-python = ">=3.11"
+dependencies = ["numpy>=1.24"]
+
+[project.optional-dependencies]
+dev = ["pytest>=7.0", "pytest-cov>=4.0", "matplotlib>=3.7", "ruff>=0.6"]
+
+[tool.setuptools]
+# Only `core` ships. `web/` is static assets loaded by Pyodide, not a package.
+packages = ["core"]
+
+[tool.pytest.ini_options]
+minversion = "7.0"
+testpaths = ["tests"]
+# `pythonpath` lets `import core` work from the repo root without an editable
+# install. Keep it: Pyodide will load `core/` as a plain package too, and an
+# install step would be one more thing to keep in sync (CLAUDE.md).
+pythonpath = ["."]
+addopts = "-q --strict-markers"
+
+[tool.coverage.run]
+source = ["core"]
+# Phase stubs are docstring-only placeholders. Delete each line below as its
+# phase lands, so the 90% gate starts applying to it.
+omit = [
+    "core/__init__.py",
+]
+
+[tool.coverage.report]
+# CLAUDE.md: coverage of core/ stays above 90%.
+fail_under = 90
+show_missing = true
+exclude_lines = ["pragma: no cover", "raise NotImplementedError"]
+
+[tool.ruff]
+line-length = 88
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "N", "UP", "B", "D"]
+ignore = [
+    "D203",  # conflicts with D211
+    "D213",  # conflicts with D212
+    # Many docstrings here name the quantity a function returns ("Standard
+    # pressure [Pa] at geopotential altitude h") rather than command the reader.
+    # For engineering code that mirrors textbook notation, the noun phrase is
+    # the clearer form.
+    "D401",
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Test names are the documentation; the docstrings carry source citations and
+# reasoning, and are prose rather than API descriptions.
+"tests/*" = ["D"]

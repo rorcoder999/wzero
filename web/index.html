@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en" data-theme="">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>W-ZERO &mdash; preliminary aircraft sizing</title>
+<meta name="description" content="Preliminary aircraft sizing: converges takeoff gross weight, runs a constraint analysis, and produces first-cut geometry.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- Boot. Pyodide is roughly 10 MB, so the wait gets real stages rather than
+     a spinner, and ends with a self-check against two phase-1 reference
+     values: if the runtime loaded wrong, that is said here rather than
+     showing up later as a silently wrong W0. -->
+<div id="boot">
+  <div class="bootcard">
+    <div class="brand">W&#8209;ZERO</div>
+    <div class="sub">preliminary aircraft sizing</div>
+    <div class="stages" id="stages"></div>
+    <div class="bar"><i id="bootbar"></i></div>
+  </div>
+</div>
+
+<div class="app" id="app" hidden>
+
+  <div class="titlebar">
+    <div class="brand">W&#8209;ZERO <span id="designname">Light jet demonstrator</span></div>
+    <div class="spacer"></div>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Unit system">
+        <button id="units-si" aria-pressed="true">SI</button>
+        <button id="units-imp" aria-pressed="false">Imperial</button>
+      </div>
+      <div class="seg" role="group" aria-label="Design point strategy">
+        <button id="dp-auto" aria-pressed="true">Auto</button>
+        <button id="dp-minthrust" aria-pressed="false">Min T/W</button>
+      </div>
+      <button id="theme">Theme</button>
+      <button id="export">Export</button>
+      <label class="filelabel" for="importfile">Import</label>
+      <input type="file" id="importfile" accept="application/json" hidden>
+    </div>
+  </div>
+
+  <main>
+
+    <!-- ---------------- left rail: inputs ---------------- -->
+    <div class="rail left">
+      <section class="panel">
+        <h2>Mission <span class="hint" id="fuelhint"></span></h2>
+        <div class="segments" id="segments"></div>
+        <div class="addrow">
+          <select id="addkind" aria-label="Segment type to add">
+            <option value="warmup">warmup</option>
+            <option value="takeoff">takeoff</option>
+            <option value="climb">climb</option>
+            <option value="cruise">cruise</option>
+            <option value="dash">dash</option>
+            <option value="loiter">loiter</option>
+            <option value="reserve">reserve</option>
+            <option value="payload_drop">payload drop</option>
+            <option value="descent">descent</option>
+            <option value="land">land</option>
+          </select>
+          <button id="addseg">Add</button>
+        </div>
+      </section>
+
+      <section class="panel sunk">
+        <h2>Class preset</h2>
+        <div class="field">
+          <label for="klass">aircraft class</label>
+          <select id="klass" disabled><option>Table 3.1 not entered</option></select>
+        </div>
+        <p class="empty" id="klassnote"></p>
+      </section>
+
+      <section class="panel">
+        <h2>Empty weight <span class="hint">We/W0 = a&middot;W0^C</span></h2>
+        <div class="field"><label for="ew-a">a</label><input type="number" id="ew-a" step="0.01"></div>
+        <div class="field"><label for="ew-c">C</label><input type="number" id="ew-c" step="0.01"></div>
+        <div class="field">
+          <label for="ew-u">unit a is fitted in</label>
+          <select id="ew-u"><option value="lbf">lbf</option><option value="N">N</option></select>
+        </div>
+      </section>
+
+      <section class="panel sunk">
+        <h2>Aerodynamics</h2>
+        <div class="field"><label for="ar">aspect ratio</label><input type="number" id="ar" step="0.1"></div>
+        <div class="field"><label for="cd0">C<sub>D0</sub> clean</label><input type="number" id="cd0" step="0.001"></div>
+        <div class="field"><label for="cd0to">C<sub>D0</sub> takeoff config</label><input type="number" id="cd0to" step="0.001"></div>
+        <div class="field"><label for="osw">Oswald e</label><input type="number" id="osw" step="0.01"></div>
+      </section>
+
+      <section class="panel">
+        <h2>Payload &amp; propulsion</h2>
+        <div class="field">
+          <label for="payload">crew + payload <span class="u" data-u="force"></span></label>
+          <input type="number" id="payload" step="100">
+        </div>
+        <div class="field"><label for="tsfc">TSFC <span class="u">1/s</span></label><input type="number" id="tsfc" step="0.00001"></div>
+      </section>
+
+      <section class="panel sunk">
+        <h2>Geometry</h2>
+        <div class="field"><label for="taper">taper ratio</label><input type="number" id="taper" step="0.01"></div>
+        <div class="field"><label for="tc">t/c</label><input type="number" id="tc" step="0.005"></div>
+        <div class="field"><label for="mdd">target M<sub>dd</sub></label><input type="number" id="mdd" step="0.01"></div>
+        <div class="field"><label for="fuslen">fuselage length <span class="u" data-u="length"></span></label><input type="number" id="fuslen" step="0.5"></div>
+        <div class="field"><label for="fine">fineness ratio</label><input type="number" id="fine" step="0.1"></div>
+        <div class="field"><label for="cht">c<sub>HT</sub></label><input type="number" id="cht" step="0.05"></div>
+        <div class="field"><label for="cvt">c<sub>VT</sub></label><input type="number" id="cvt" step="0.005"></div>
+      </section>
+    </div>
+
+    <!-- ---------------- centre: the drawings ---------------- -->
+    <div class="stack">
+      <section class="panel">
+        <h2>Constraint diagram <span class="hint" id="dphint"></span></h2>
+        <div id="errbox"></div>
+        <div class="plotwrap" id="plotwrap"></div>
+        <div class="legend" id="legend"></div>
+        <div class="readout" id="readout"></div>
+      </section>
+
+      <section class="panel sunk">
+        <h2>Three-view <span class="hint">live from core.threeview</span></h2>
+        <div class="threeview" id="threeview"></div>
+      </section>
+
+      <section class="panel">
+        <h2>Mission fuel breakdown</h2>
+        <div class="tablewrap"><table id="missiontable"></table></div>
+      </section>
+    </div>
+
+    <!-- ---------------- right rail: results ---------------- -->
+    <div class="rail right">
+      <section class="panel">
+        <h2>Converged</h2>
+        <div class="headline" id="headline"></div>
+        <div class="rows" id="results"></div>
+      </section>
+
+      <section class="panel sunk">
+        <h2>Warnings <span class="hint" id="warncount"></span></h2>
+        <div id="warnings"></div>
+      </section>
+
+      <section class="panel">
+        <h2>Sources</h2>
+        <div class="sources" id="sources"></div>
+      </section>
+    </div>
+
+  </main>
+
+  <footer>
+    <span>Project <b>W-ZERO</b></span>
+    <span>Engine <b id="footeng">core/ via Pyodide</b></span>
+    <span>Spec <b id="footspec">v1</b></span>
+    <span>Solve <b id="foottime">&mdash;</b></span>
+    <span>Palette <b>Vellum / Blueprint</b></span>
+  </footer>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

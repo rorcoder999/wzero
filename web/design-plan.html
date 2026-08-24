@@ -1,0 +1,729 @@
+<title>Vellum and Blueprint</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600&display=swap">
+
+<style>
+/* ============================================================
+   W-ZERO interface tokens.
+   Light = drafting vellum. Dark = cyanotype blueprint.
+   Every colour below is defined at :root and only redefined
+   token-for-token in the two dark blocks.
+   ============================================================ */
+:root {
+  --ground:        #DFE1D8;
+  --sheet:         #F1F2EC;
+  --sheet-sunk:    #E7E9E1;
+  --rule:          #C2C6BA;
+  --rule-faint:    #D5D8CE;
+  --grid:          #C6D0D6;
+
+  --ink:           #16242E;
+  --ink-2:         #4E5F6B;
+  --ink-3:         #7C8B94;
+
+  --accent:        #D0342C;
+  --accent-sunk:   rgba(208, 52, 44, 0.10);
+
+  --curve-1:       #1F5F87;
+  --curve-2:       #2E6B4F;
+  --curve-3:       #7A5C2E;
+  --curve-4:       #4E4585;
+  --curve-5:       #256464;
+  --curve-6:       #8A4A32;
+
+  --caution:       #7A5C2E;
+  --severe:        #16242E;
+
+  --step--1: 11px;
+  --step-0:  13px;
+  --step-1:  15px;
+  --step-2:  19px;
+  --step-3:  26px;
+  --step-4:  38px;
+
+  --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
+  --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --cond: "IBM Plex Sans Condensed", "IBM Plex Sans", system-ui, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ground:      #061523;
+    --sheet:       #0C2438;
+    --sheet-sunk:  #092C44;
+    --rule:        #29506E;
+    --rule-faint:  #1B3D57;
+    --grid:        #1E445F;
+
+    --ink:         #DCE8F2;
+    --ink-2:       #9DB6C9;
+    --ink-3:       #6D8AA1;
+
+    --accent:      #FF6152;
+    --accent-sunk: rgba(255, 97, 82, 0.14);
+
+    --curve-1:     #6BAFD8;
+    --curve-2:     #74C79A;
+    --curve-3:     #DBAE62;
+    --curve-4:     #A398E8;
+    --curve-5:     #63C6C6;
+    --curve-6:     #E8947A;
+
+    --caution:     #DBAE62;
+    --severe:      #DCE8F2;
+  }
+}
+
+:root[data-theme="dark"] {
+  --ground:      #061523;
+  --sheet:       #0C2438;
+  --sheet-sunk:  #092C44;
+  --rule:        #29506E;
+  --rule-faint:  #1B3D57;
+  --grid:        #1E445F;
+
+  --ink:         #DCE8F2;
+  --ink-2:       #9DB6C9;
+  --ink-3:       #6D8AA1;
+
+  --accent:      #FF6152;
+  --accent-sunk: rgba(255, 97, 82, 0.14);
+
+  --curve-1:     #6BAFD8;
+  --curve-2:     #74C79A;
+  --curve-3:     #DBAE62;
+  --curve-4:     #A398E8;
+  --curve-5:     #63C6C6;
+  --curve-6:     #E8947A;
+
+  --caution:     #DBAE62;
+  --severe:      #DCE8F2;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: var(--step-0);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+.sheet {
+  max-width: 1080px;
+  margin: 0 auto;
+  background: var(--sheet);
+  border-left: 1px solid var(--rule);
+  border-right: 1px solid var(--rule);
+  padding: 0 clamp(20px, 5vw, 64px) 0;
+}
+
+/* --- title block idiom ------------------------------------ */
+
+.eyebrow {
+  font-family: var(--mono);
+  font-size: var(--step--1);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+h1 {
+  font-family: var(--cond);
+  font-weight: 600;
+  font-size: clamp(var(--step-3), 6vw, var(--step-4));
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  margin: 10px 0 0;
+  text-wrap: balance;
+}
+
+h2 {
+  font-family: var(--cond);
+  font-weight: 600;
+  font-size: var(--step-2);
+  letter-spacing: 0.02em;
+  margin: 0;
+  text-wrap: balance;
+}
+
+h3 {
+  font-family: var(--mono);
+  font-weight: 600;
+  font-size: var(--step--1);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+  margin: 0 0 10px;
+}
+
+p { margin: 0 0 14px; max-width: 66ch; }
+p:last-child { margin-bottom: 0; }
+
+header.masthead {
+  padding: clamp(36px, 7vw, 68px) 0 26px;
+  border-bottom: 2px solid var(--ink);
+}
+
+.lede {
+  font-size: var(--step-1);
+  color: var(--ink-2);
+  max-width: 60ch;
+  margin-top: 16px;
+}
+
+.stamp {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 28px;
+  margin-top: 22px;
+  font-family: var(--mono);
+  font-size: var(--step--1);
+  color: var(--ink-3);
+}
+.stamp b { color: var(--ink-2); font-weight: 500; }
+
+section {
+  padding: 34px 0;
+  border-bottom: 1px solid var(--rule-faint);
+}
+section:last-of-type { border-bottom: 0; }
+
+.sec-head {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  margin-bottom: 20px;
+}
+.sec-no {
+  font-family: var(--mono);
+  font-size: var(--step--1);
+  color: var(--accent);
+  letter-spacing: 0.08em;
+}
+
+/* --- swatches --------------------------------------------- */
+
+.swatch-grid {
+  display: grid;
+  /* Six fixed columns, so the row never wraps one lone swatch and leaves a
+     dead block of grid gutter beside it. Drops to three, then two. */
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--rule);
+  border: 1px solid var(--rule);
+  margin-bottom: 20px;
+}
+
+.swatch {
+  background: var(--sheet);
+  padding: 0;
+}
+.swatch .chip { height: 62px; border-bottom: 1px solid var(--rule); }
+.swatch .meta { padding: 9px 10px 11px; }
+.swatch .name {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  display: block;
+}
+.swatch .hex {
+  font-family: var(--mono);
+  font-size: var(--step--1);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  display: block;
+  margin-top: 2px;
+}
+
+.note {
+  font-size: var(--step--1);
+  color: var(--ink-2);
+  font-family: var(--mono);
+  line-height: 1.7;
+  border-left: 2px solid var(--rule);
+  padding-left: 12px;
+  max-width: 74ch;
+}
+
+.accent-block {
+  border: 1px solid var(--accent);
+  background: var(--accent-sunk);
+  padding: 16px 18px;
+  margin-bottom: 20px;
+}
+.accent-block strong { color: var(--accent); }
+
+/* --- type specimens --------------------------------------- */
+
+.specimen {
+  border: 1px solid var(--rule);
+  padding: 18px 20px;
+  margin-bottom: 14px;
+  background: var(--sheet-sunk);
+}
+.specimen .role {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  margin-bottom: 12px;
+}
+.sp-cond { font-family: var(--cond); font-weight: 600; font-size: var(--step-2); letter-spacing: 0.02em; }
+.sp-sans { font-family: var(--sans); font-size: var(--step-0); color: var(--ink-2); max-width: 62ch; }
+.sp-mono { font-family: var(--mono); font-size: var(--step-1); font-variant-numeric: tabular-nums; }
+.sp-mono .unit { color: var(--ink-3); }
+
+/* --- wireframe -------------------------------------------- */
+
+.wire {
+  display: grid;
+  grid-template-columns: 190px 1fr 210px;
+  gap: 1px;
+  background: var(--rule);
+  border: 1px solid var(--ink);
+  min-height: 400px;
+  margin-bottom: 18px;
+}
+.wire-col { display: grid; gap: 1px; background: var(--rule); }
+.wire-box {
+  background: var(--sheet-sunk);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.wire-box .t {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+.wire-box .d {
+  font-family: var(--sans);
+  font-size: var(--step--1);
+  color: var(--ink-3);
+  line-height: 1.5;
+}
+.wire-box.tall { min-height: 150px; }
+.wire-box.primary { background: var(--sheet); }
+.wire-box.primary .t { color: var(--accent); }
+
+.ghost { border: 1px dashed var(--rule); flex: 1; min-height: 26px; }
+.ghost-rows { display: grid; gap: 5px; }
+.ghost-row { height: 22px; border: 1px solid var(--rule-faint); background: var(--sheet); }
+
+@media (max-width: 860px) {
+  .swatch-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (max-width: 720px) {
+  .wire { grid-template-columns: 1fr; }
+  .swatch-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .legend-row { grid-template-columns: 60px 1fr; }
+  .legend-row .val { display: none; }
+}
+
+/* --- component treatments --------------------------------- */
+
+.legend {
+  border: 1px solid var(--rule);
+  background: var(--sheet-sunk);
+  padding: 14px 16px;
+  display: grid;
+  gap: 9px;
+  margin-bottom: 14px;
+}
+.legend-row {
+  display: grid;
+  grid-template-columns: 76px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--mono);
+  font-size: var(--step--1);
+}
+.legend-row .val { color: var(--ink-2); font-variant-numeric: tabular-nums; }
+
+.warn {
+  display: grid;
+  grid-template-columns: 10px 1fr;
+  border: 1px solid var(--rule);
+  background: var(--sheet-sunk);
+  margin-bottom: 9px;
+}
+.warn .hatch { background: var(--rule); }
+.warn.severe .hatch {
+  background: repeating-linear-gradient(45deg, var(--severe) 0 1.5px, transparent 1.5px 5px);
+}
+.warn.caution .hatch {
+  background: repeating-linear-gradient(45deg, var(--caution) 0 1.5px, transparent 1.5px 9px);
+}
+.warn.info .hatch { background: var(--ink-3); }
+.warn .body { padding: 11px 14px; }
+.warn .tag {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: var(--ink-3);
+}
+.warn .msg { font-size: var(--step--1); color: var(--ink-2); margin-top: 3px; max-width: 68ch; }
+
+.trace {
+  border: 1px solid var(--rule);
+  background: var(--sheet-sunk);
+  padding: 14px 16px;
+  margin-bottom: 14px;
+}
+.trace .value {
+  font-family: var(--mono);
+  font-size: var(--step-3);
+  font-variant-numeric: tabular-nums;
+  border-bottom: 1px dotted var(--ink-3);
+  cursor: help;
+}
+.trace .value .unit { font-size: var(--step-1); color: var(--ink-3); }
+.trace .drawer {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--rule);
+  font-family: var(--mono);
+  font-size: var(--step--1);
+  color: var(--ink-2);
+  line-height: 1.8;
+  overflow-x: auto;
+}
+.trace .drawer .src { color: var(--ink-3); }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--step--1);
+}
+.tablewrap { overflow-x: auto; border: 1px solid var(--rule); }
+th, td {
+  text-align: left;
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--rule-faint);
+  vertical-align: top;
+}
+th {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  background: var(--sheet-sunk);
+  white-space: nowrap;
+}
+td:first-child { font-family: var(--mono); white-space: nowrap; color: var(--ink); }
+tr:last-child td { border-bottom: 0; }
+
+ul.decisions { list-style: none; padding: 0; margin: 0; display: grid; gap: 1px; background: var(--rule); border: 1px solid var(--rule); }
+ul.decisions li { background: var(--sheet); padding: 16px 18px; }
+ul.decisions .q { font-family: var(--cond); font-weight: 600; font-size: var(--step-1); }
+ul.decisions .opts { margin-top: 8px; font-size: var(--step--1); color: var(--ink-2); max-width: 70ch; }
+ul.decisions .rec { margin-top: 8px; font-family: var(--mono); font-size: var(--step--1); color: var(--accent); }
+
+footer.titleblock {
+  border-top: 2px solid var(--ink);
+  padding: 18px 0 34px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 34px;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+footer.titleblock b { color: var(--ink-2); font-weight: 500; }
+
+.cols2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 26px; }
+</style>
+
+<div class="sheet">
+
+<header class="masthead">
+  <div class="eyebrow">W-ZERO &middot; Phase 5 &middot; Interface design plan</div>
+  <h1>Vellum and Blueprint</h1>
+  <p class="lede">The sizing suite already draws in an engineering-drawing idiom. This proposes the same language for the whole interface: hairline rules, monospace annotation, a title block, and one saturated red reserved for the design point and nothing else.</p>
+  <div class="stamp">
+    <span>Scope <b>web/ UI + Pyodide bridge</b></span>
+    <span>Status <b>For approval &mdash; no CSS written</b></span>
+    <span>Builds on <b>core/threeview.py SVG_STYLE</b></span>
+  </div>
+</header>
+
+<section>
+  <div class="sec-head"><span class="sec-no">01</span><h2>Direction</h2></div>
+  <p>Two grounds, both taken from how drawings are actually made. <strong>Vellum</strong> is drafting film &mdash; a cool, faintly green-grey stock, not warm cream. <strong>Blueprint</strong> is cyanotype: pale lines on Prussian blue. They are the light and dark themes, and neither is a tint of the other.</p>
+  <p>Structurally: no rounded corners, no drop shadows, no cards. Panels are separated by 1px rules on a shared grid, exactly as a drawing sheet divides its fields. Every number is monospaced and tabular. Section headers read as title-block labels.</p>
+  <div class="note">One correction to what is already in the repo. <code>core/threeview.py</code> currently uses <code>#F4F1E8</code> for paper &mdash; a warm cream that reads as generic rather than as drafting stock. This plan shifts it to a cooler green-grey and adds the blueprint ground. <code>SVG_STYLE</code> was built to be swapped wholesale, and <code>test_the_stylesheet_can_be_replaced_without_touching_the_geometry</code> already guards that, so the change costs one constant.</div>
+</section>
+
+<section>
+  <div class="sec-head"><span class="sec-no">02</span><h2>Palette</h2></div>
+
+  <h3>Vellum &mdash; light ground</h3>
+  <div class="swatch-grid">
+    <div class="swatch"><div class="chip" style="background:#DFE1D8"></div><div class="meta"><span class="name">ground</span><span class="hex">#DFE1D8</span></div></div>
+    <div class="swatch"><div class="chip" style="background:#F1F2EC"></div><div class="meta"><span class="name">sheet</span><span class="hex">#F1F2EC</span></div></div>
+    <div class="swatch"><div class="chip" style="background:#E7E9E1"></div><div class="meta"><span class="name">sheet sunk</span><span class="hex">#E7E9E1</span></div></div>
+    <div class="swatch"><div class="chip" style="background:#C2C6BA"></div><div class="meta"><span class="name">rule</span><span class="hex">#C2C6BA</span></div></div>
+    <div class="swatch"><div class="chip" style="background:#16242E"></div><div class="meta"><span class="name">ink</span><span class="hex">#16242E</span></div></div>
+    <div class="swatch"><div class="chip" style="background:#4E5F6B"></div><div class="meta"><span class="name">ink 2</span><span class="hex">#4E5F6B</span></div></div>
+  </div>
+
+  <h3>Blueprint &mdash; dark ground</h3>
+  <div class="swatch-grid">
+    <div class="swatch"><div class="chip" style="background:#061523"></div><div class="meta"><span class="name">ground</span><span class="hex">#061523</span></div></div>
+    <div class="swatch"><div class="chip" style="background:#0C2438"></div><div class="meta"><span class="name">sheet</span><span class="hex">#0C2438</span></div></div>
+    <div class="swatch"><div class="chip" style="background:#092C44"></div><div class="meta"><span class="name">sheet sunk</span><span class="hex">#092C44</span></div></div>
+    <div class="swatch"><div class="chip" style="background:#29506E"></div><div class="meta"><span class="name">rule</span><span class="hex">#29506E</span></div></div>
+    <div class="swatch"><div class="chip" style="background:#DCE8F2"></div><div class="meta"><span class="name">ink</span><span class="hex">#DCE8F2</span></div></div>
+    <div class="swatch"><div class="chip" style="background:#9DB6C9"></div><div class="meta"><span class="name">ink 2</span><span class="hex">#9DB6C9</span></div></div>
+  </div>
+
+  <div class="accent-block">
+    <strong>Accent &mdash; #D0342C on vellum, #FF6152 on blueprint.</strong>
+    <p style="margin:8px 0 0;font-size:var(--step--1);color:var(--ink-2)">Revision red. Used for the active design point, its callout, and its drag handle. Nothing else in the interface is allowed this hue &mdash; not buttons, not links, not errors. That restraint is what makes the design point findable at a glance in a diagram of six overlapping curves.</p>
+  </div>
+
+  <h3>Constraint inks &mdash; colour <em>and</em> line type</h3>
+  <div class="legend">
+    <div class="legend-row">
+      <svg width="76" height="10" aria-hidden="true"><line x1="0" y1="5" x2="76" y2="5" stroke="var(--curve-1)" stroke-width="1.6"/></svg>
+      <span>cruise, M0.78 FL360</span><span class="val">solid</span>
+    </div>
+    <div class="legend-row">
+      <svg width="76" height="10" aria-hidden="true"><line x1="0" y1="5" x2="76" y2="5" stroke="var(--curve-2)" stroke-width="1.6" stroke-dasharray="7 3"/></svg>
+      <span>climb, 2500 ft/min</span><span class="val">dashed</span>
+    </div>
+    <div class="legend-row">
+      <svg width="76" height="10" aria-hidden="true"><line x1="0" y1="5" x2="76" y2="5" stroke="var(--curve-3)" stroke-width="1.6" stroke-dasharray="12 3 2 3"/></svg>
+      <span>OEI second segment</span><span class="val">chain</span>
+    </div>
+    <div class="legend-row">
+      <svg width="76" height="10" aria-hidden="true"><line x1="0" y1="5" x2="76" y2="5" stroke="var(--curve-4)" stroke-width="1.6" stroke-dasharray="2 3"/></svg>
+      <span>sustained turn, 45&deg;</span><span class="val">dotted</span>
+    </div>
+    <div class="legend-row">
+      <svg width="76" height="10" aria-hidden="true"><line x1="0" y1="5" x2="76" y2="5" stroke="var(--curve-5)" stroke-width="1.6" stroke-dasharray="14 4 2 4 2 4"/></svg>
+      <span>takeoff distance</span><span class="val">chain 2</span>
+    </div>
+    <div class="legend-row">
+      <svg width="76" height="10" aria-hidden="true"><line x1="0" y1="5" x2="76" y2="5" stroke="var(--ink)" stroke-width="1.4" stroke-dasharray="9 4"/></svg>
+      <span>approach speed limit</span><span class="val">vertical</span>
+    </div>
+  </div>
+  <div class="note">Each constraint gets a hue <em>and</em> a distinct dash pattern. That is how drawings distinguish line meanings anyway, and it means the diagram survives colour-blindness, greyscale printing, and the accent staying reserved.</div>
+</section>
+
+<section>
+  <div class="sec-head"><span class="sec-no">03</span><h2>Type</h2></div>
+  <p>One superfamily, three voices. IBM Plex was drawn for technical documentation and its mono has genuine drafting character &mdash; and because the three cuts were designed together, the pairing needs no negotiation.</p>
+
+  <div class="specimen">
+    <div class="role">IBM Plex Sans Condensed 600 &mdash; panel headers, title block</div>
+    <div class="sp-cond">CONVERGED &middot; CONSTRAINT DIAGRAM &middot; MISSION</div>
+  </div>
+
+  <div class="specimen">
+    <div class="role">IBM Plex Mono 400/500 &mdash; every number, label, axis tick, callout</div>
+    <div class="sp-mono">W&#8320; 774 900 <span class="unit">N</span> &nbsp; W/S 6 319 <span class="unit">Pa</span> &nbsp; T/W 0.311<br>b 33.95 <span class="unit">m</span> &nbsp; MAC 4.06 <span class="unit">m</span> &nbsp; &Lambda;&#8323;&#8260;&#8324; 25.0&deg;</div>
+  </div>
+
+  <div class="specimen">
+    <div class="role">IBM Plex Sans 400 &mdash; prose, help text, warning bodies</div>
+    <div class="sp-sans">The swept Oswald correlation returns 0.51 here, outside the 0.70&ndash;0.85 band conventional subsonic aircraft occupy. Induced drag scales as 1/e, so this moves the whole diagram.</div>
+  </div>
+
+  <div class="tablewrap">
+    <table>
+      <tr><th>Role</th><th>Face</th><th>Size</th><th>Treatment</th></tr>
+      <tr><td>W&#8320; headline result</td><td>Plex Mono 500</td><td>26px</td><td>tabular-nums, dotted underline (traceable)</td></tr>
+      <tr><td>Result values</td><td>Plex Mono 400</td><td>15px</td><td>tabular-nums, unit in ink-3</td></tr>
+      <tr><td>Panel header</td><td>Plex Sans Cond 600</td><td>11px</td><td>uppercase, 0.14em tracking</td></tr>
+      <tr><td>Axis ticks, callouts</td><td>Plex Mono 400</td><td>11px</td><td>tabular-nums</td></tr>
+      <tr><td>Prose, warnings</td><td>Plex Sans 400</td><td>13px</td><td>max 66ch measure</td></tr>
+    </table>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head"><span class="sec-no">04</span><h2>Layout</h2></div>
+  <p>The build spec&rsquo;s three-column arrangement, treated as one drawing sheet: left rail for inputs, centre stack for the drawings, right rail for results and everything that qualifies them.</p>
+
+  <div class="wire">
+    <div class="wire-col">
+      <div class="wire-box tall">
+        <span class="t">Mission</span>
+        <span class="d">Editable, reorderable segment list. Drag handle, per-row expand.</span>
+        <div class="ghost-rows">
+          <div class="ghost-row"></div><div class="ghost-row"></div>
+          <div class="ghost-row"></div><div class="ghost-row"></div>
+        </div>
+      </div>
+      <div class="wire-box">
+        <span class="t">Class presets</span>
+        <span class="d">Aircraft class, engine type. Greyed where the table is unentered.</span>
+        <div class="ghost"></div>
+      </div>
+    </div>
+
+    <div class="wire-col">
+      <div class="wire-box primary tall" style="min-height:190px">
+        <span class="t">Constraint diagram</span>
+        <span class="d">Large. Draggable design point in accent. Binding constraints named beneath.</span>
+        <div class="ghost"></div>
+      </div>
+      <div class="wire-box tall">
+        <span class="t">Three-view</span>
+        <span class="d">Live SVG straight from core.threeview. Redraws on every design-point move.</span>
+        <div class="ghost"></div>
+      </div>
+      <div class="wire-box">
+        <span class="t">Weight breakdown / drag polar</span>
+        <span class="d">Tabbed. Per-segment fuel, then C&#8320;&#8320; vs C&#8321;.</span>
+        <div class="ghost"></div>
+      </div>
+    </div>
+
+    <div class="wire-col">
+      <div class="wire-box">
+        <span class="t">Converged</span>
+        <span class="d">W&#8320;, W&#8337;, W&#8348;, S, b, T, AR, &Lambda;, S&#8341;&#8348;. Each expandable to its equation.</span>
+        <div class="ghost-rows">
+          <div class="ghost-row"></div><div class="ghost-row"></div><div class="ghost-row"></div>
+        </div>
+      </div>
+      <div class="wire-box">
+        <span class="t">Sources</span>
+        <span class="d">Which table every constant came from, and which are still stubbed.</span>
+        <div class="ghost"></div>
+      </div>
+      <div class="wire-box tall">
+        <span class="t">Warnings</span>
+        <span class="d">Validity records from core.validity, severity by hatch.</span>
+        <div class="ghost"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="note">Breakpoints. Below 1180px the right rail drops under the centre stack. Below 820px it is one column, ordered: converged results, constraint diagram, three-view, mission, the rest &mdash; answer first, then the drawing, then the inputs that produced it.</div>
+</section>
+
+<section>
+  <div class="sec-head"><span class="sec-no">05</span><h2>Three component treatments</h2></div>
+
+  <div class="cols2">
+    <div>
+      <h3>Traceable result</h3>
+      <div class="trace">
+        <div style="font-family:var(--mono);font-size:10px;letter-spacing:.12em;color:var(--ink-3);margin-bottom:6px">TAKEOFF GROSS WEIGHT</div>
+        <span class="value">774 900<span class="unit"> N</span></span>
+        <div class="drawer">
+          W&#8320; = (W_crew + W_payload) / (1 &minus; W_f/W&#8320; &minus; W_e/W&#8320;)<br>
+          &nbsp;&nbsp; = 60 000 / (1 &minus; 0.256 &minus; 0.379)<br>
+          &nbsp;&nbsp; = 774 900 N &nbsp; <span class="src">converged, 3 iterations, tol 0.5%</span><br>
+          <span class="src">W_e/W&#8320; &larr; Raymer Table 3.1, jet transport</span>
+        </div>
+      </div>
+      <div class="note">Every displayed number is a button with a dotted underline. Clicking it opens the equation, the substituted values, and the source. This is the spec&rsquo;s non-negotiable, and the strings already exist &mdash; <code>DragPolar.provenance</code>, <code>WeightResult.history</code>, <code>ValidityWarning.source</code>.</div>
+    </div>
+
+    <div>
+      <h3>Warnings &mdash; severity by hatch</h3>
+      <div class="warn severe">
+        <div class="hatch"></div>
+        <div class="body">
+          <div class="tag">SEVERE &middot; oswald_outside_typical_band</div>
+          <div class="msg">The swept correlation gives e = 0.507 at AR 9.4, outside the 0.70&ndash;0.85 band. Pass an explicit value if you have one.</div>
+        </div>
+      </div>
+      <div class="warn caution">
+        <div class="hatch"></div>
+        <div class="body">
+          <div class="tag">CAUTION &middot; high_fuel_fraction</div>
+          <div class="msg">Fuel is 55.1% of takeoff weight. The sizing loop becomes stiff above about 50%.</div>
+        </div>
+      </div>
+      <div class="warn info">
+        <div class="hatch"></div>
+        <div class="body">
+          <div class="tag">INFO &middot; material_factor_applied</div>
+          <div class="msg">A composite factor of 0.95 has been applied to a regression fitted to metal aircraft.</div>
+        </div>
+      </div>
+      <div class="note">Severity is carried by hatch density, not hue &mdash; section hatching is already the drawing vocabulary for &ldquo;this material is different&rdquo;, and it leaves the accent free.</div>
+    </div>
+  </div>
+
+  <div style="margin-top:26px">
+    <h3>Pyodide loading &mdash; roughly 10&nbsp;MB, so make it legible</h3>
+    <div class="trace">
+      <div style="font-family:var(--mono);font-size:var(--step--1);line-height:2;color:var(--ink-2)">
+        <span style="color:var(--ink)">&#10003;</span> fetching python runtime &nbsp;&nbsp;<span class="src">9.8 MB</span><br>
+        <span style="color:var(--ink)">&#10003;</span> loading numpy<br>
+        <span style="color:var(--accent)">&#9656;</span> mounting core/ &nbsp;&nbsp;<span class="src">11 modules</span><br>
+        <span style="color:var(--ink-3)">&#183;</span> <span class="src">self-check: ISA sea level, tropopause pressure</span>
+      </div>
+    </div>
+    <div class="note">A determinate list of real stages, not a spinner. The last one runs two atmosphere assertions from the phase-1 suite &mdash; if the runtime loaded wrong, the user learns it here rather than from a silently wrong W&#8320;.</div>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head"><span class="sec-no">06</span><h2>Carried over from the build spec</h2></div>
+  <div class="tablewrap">
+    <table>
+      <tr><th>Requirement</th><th>Treatment</th></tr>
+      <tr><td>SI / Imperial toggle</td><td>Single control in the title bar. Flips every displayed unit through <code>core.units</code>; core stays SI. Unit shown beside every value, never implied.</td></tr>
+      <tr><td>Traceable results</td><td>Dotted underline &rarr; expanding drawer with equation, substitution and source.</td></tr>
+      <tr><td>Warnings panel</td><td>Right rail, fed from <code>core.validity</code>. Hatch severity, stable codes, source line.</td></tr>
+      <tr><td>JSON export / import</td><td>Title-bar pair. Full design state, so a result is reproducible. Round-trip tested.</td></tr>
+      <tr><td>Editable mission</td><td>Left rail. Reorder by drag, add and remove segments, per-row parameter expand.</td></tr>
+      <tr><td>Draggable design point</td><td>Accent handle on the constraint diagram. Snaps to the feasible boundary; readouts and three-view follow live.</td></tr>
+      <tr><td>No equations in JS</td><td>The JS layer marshals inputs and renders outputs. Every number comes from <code>core/</code> via Pyodide.</td></tr>
+    </table>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head"><span class="sec-no">07</span><h2>Three decisions I need from you</h2></div>
+  <ul class="decisions">
+    <li>
+      <div class="q">Which design-point strategy is the default?</div>
+      <div class="opts">Outstanding since phase 3. <code>min_thrust</code> puts the A320 case at 80&nbsp;lbf/ft&sup2; against a real 132; <code>max_wing_loading</code> puts it at 129. The real aircraft sits at its approach-speed limit. Both are implemented and both are tested.</div>
+      <div class="rec">Recommend: max_wing_loading as default, switchable in the UI.</div>
+    </li>
+    <li>
+      <div class="q">Both themes, or vellum only?</div>
+      <div class="opts">Blueprint is thematically exact and costs one extra token block, but it doubles the review surface for every chart and the three-view.</div>
+      <div class="rec">Recommend: build both. The SVG already carries semantic classes, so it comes almost free.</div>
+    </li>
+    <li>
+      <div class="q">Which units on first load?</div>
+      <div class="opts">The textbook worked examples are Imperial; the core and the ISA tables are SI. Whichever is default, the other is one click away.</div>
+      <div class="rec">Recommend: SI, since that is what core returns and what the validation aircraft are published in.</div>
+    </li>
+  </ul>
+</section>
+
+<footer class="titleblock">
+  <span>Project <b>W-ZERO</b></span>
+  <span>Sheet <b>Phase 5 &mdash; interface design plan</b></span>
+  <span>Palette <b>Vellum / Blueprint</b></span>
+  <span>Type <b>IBM Plex Mono &middot; Sans &middot; Sans Condensed</b></span>
+  <span>Status <b>For approval</b></span>
+</footer>
+
+</div>

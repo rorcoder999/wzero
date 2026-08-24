@@ -1,0 +1,117 @@
+name: test and deploy
+
+# Tests on every push and PR. Deploys web/ to GitHub Pages only when the
+# default branch is green -- a red suite must never reach the published page,
+# because the whole claim of this project is that the UI runs the same code the
+# tests validate.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # 3.11 is the floor the project claims to support; 3.13 catches
+        # deprecations early. Pyodide ships its own interpreter, so neither of
+        # these is what the browser runs -- see the note in deploy.
+        python-version: ["3.11", "3.13"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+
+      - name: Lint
+        run: |
+          python -m ruff check .
+          python -m ruff format --check .
+
+      - name: Test
+        run: python -m pytest --cov=core --cov-report=term-missing
+
+      - name: Doctests
+        run: python -m pytest --doctest-modules core -q
+
+      - name: Validation report
+        # Not a gate: the reference deltas are analysed in
+        # validation/README.md, not asserted. Running it here keeps the harness
+        # from rotting silently, and prints the table into the build log.
+        run: python validation/run.py
+
+      - name: Report outstanding source tables
+        # Visible in every build, so a stubbed coefficient stays uncomfortable
+        # rather than becoming background noise.
+        run: |
+          python - <<'PY'
+          from core.database import missing_coefficients
+          outstanding = missing_coefficients()
+          if not outstanding:
+              print("All coefficient tables entered.")
+          else:
+              total = sum(len(rows) for rows in outstanding.values())
+              print(f"{total} coefficients still unentered:")
+              for table, rows in outstanding.items():
+                  print(f"  {len(rows):>3}  {table}")
+              print("See tests/TODO_SOURCES.md.")
+          PY
+
+  deploy:
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+
+    permissions:
+      pages: write
+      id-token: write
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Assemble the site
+        # web/app.js probes for core/ both beside index.html and one level up,
+        # so the only build step is putting core/ where the deployed page can
+        # fetch it. Nothing is compiled, minified or transformed: the Python
+        # that runs in the browser is byte-identical to the Python the tests
+        # just ran, which is the point of the whole architecture.
+        run: |
+          mkdir -p _site
+          cp -r web/. _site/
+          cp -r core _site/core
+          find _site/core -name '__pycache__' -type d -prune -exec rm -rf {} +
+          test -f _site/index.html
+          test -f _site/core/api.py
+          echo "Deploying $(find _site/core -name '*.py' | wc -l) core modules"
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - id: deployment
+        uses: actions/deploy-pages@v4
