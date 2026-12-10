@@ -122,8 +122,11 @@ Two things about it are deliberate and should not be "tidied":
 `core.api.to_display` for conversion factors rather than writing any down.
 Keep it that way.
 
-To run it: `.claude/launch.json` serves the repo root on :8123; open
-`/web/index.html`. Pyodide needs a real HTTP origin, so `file://` will not work.
+To run it: double-click `start.bat`, or serve the repo root yourself and open
+`/web/index.html`. `.claude/launch.json` does the same for the dev preview.
+Pyodide needs a real HTTP origin, so `file://` will not work.
+`start.bat` needs no dependencies -- it only serves static files, and picks a
+free port from 8123 upwards by probing with netstat.
 Phase 6 must copy `core/` next to `index.html` for the Pages deploy -- `app.js`
 probes both layouts.
 

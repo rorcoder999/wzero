@@ -172,13 +172,23 @@ all. Editable mission list, draggable design point, live three-view, every
 result expandable to its equation and source, SI/Imperial toggle, JSON
 export/import, and a warnings panel fed from `core.validity`.
 
+On Windows, **double-click [`start.bat`](start.bat)**. It finds an
+interpreter, picks a free port, serves the folder and opens the interface;
+pressing a key shuts the server down again. Or, on any platform:
+
 ```bash
 python -m http.server 8123 --directory .
 ```
 
-then open `http://localhost:8123/web/index.html`. Pyodide needs a real HTTP
-origin; `file://` will not work. Design language is documented in
-[web/design-plan.html](web/design-plan.html).
+then open `http://localhost:8123/web/index.html`.
+
+Pyodide needs a real HTTP origin, so opening `index.html` directly gives a
+permanently stuck loading screen. Nothing needs installing to *run* the
+application — the server only hands over static files, and `core/` is executed
+by Pyodide inside the browser. The first load fetches about 10 MB of runtime
+from a CDN and so needs an internet connection; everything after that is local.
+
+Design language is documented in [web/design-plan.html](web/design-plan.html).
 
 **`core/units.py`** — the SI ↔ Imperial boundary. One flat registry, unit names
 globally unique, so cross-quantity conversions raise instead of silently
